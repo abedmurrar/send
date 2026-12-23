@@ -1,7 +1,7 @@
 {
   "name": "send",
   "description": "Better streaming static file server with Range and conditional-GET support",
-  "version": "1.2.1",
+  "version": "1.2.2-fork.0",
   "author": "TJ Holowaychuk <tj@vision-media.ca>",
   "contributors": [
     "Douglas Christopher Wilson <doug@somethingdoug.com>",
@@ -9,16 +9,15 @@
     "Jesús Leganés Combarro <piranna@gmail.com>"
   ],
   "license": "MIT",
-  "repository": "pillarjs/send",
-  "funding": {
-    "type": "opencollective",
-    "url": "https://opencollective.com/express"
-  },
+  "repository": "abedmurrar/send",
   "keywords": [
     "static",
     "file",
     "server"
   ],
+  "type": "commonjs",
+  "main": "index.js",
+  "types": "index.d.ts",
   "dependencies": {
     "debug": "^4.4.3",
     "encodeurl": "^2.0.0",
@@ -33,31 +32,39 @@
     "statuses": "^2.0.2"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.7",
+    "@types/debug": "^4.1.12",
+    "@types/encodeurl": "^1.0.2",
+    "@types/escape-html": "^1.0.4",
+    "@types/etag": "^1.8.4",
+    "@types/fresh": "^0.5.3",
+    "@types/http-errors": "^2.0.5",
+    "@types/mime-types": "^3.0.1",
+    "@types/ms": "^2.1.0",
+    "@types/node": "^22.20.5",
+    "@types/on-finished": "^2.3.5",
+    "@types/range-parser": "^1.2.7",
+    "@types/statuses": "^2.0.6",
     "after": "^0.8.2",
-    "eslint": "7.32.0",
-    "eslint-config-standard": "14.1.1",
-    "eslint-plugin-import": "2.32.0",
-    "eslint-plugin-markdown": "2.2.1",
-    "eslint-plugin-node": "11.1.0",
-    "eslint-plugin-promise": "5.2.0",
-    "eslint-plugin-standard": "4.1.0",
-    "mocha": "^10.7.0",
-    "nyc": "^17.0.0",
-    "supertest": "6.3.4"
+    "fast-check": "^4.10.2",
+    "send-1.2.1": "npm:send@1.2.1",
+    "supertest": "^7.1.4",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">= 22"
   },
   "files": [
     "LICENSE",
     "README.md",
+    "index.d.ts",
     "index.js"
   ],
-  "engines": {
-    "node": ">= 18"
-  },
   "scripts": {
-    "lint": "eslint .",
-    "test": "mocha --check-leaks --reporter spec",
-    "test-ci": "nyc --reporter=lcovonly --reporter=text npm test",
-    "test-cov": "nyc --reporter=html --reporter=text npm test",
-    "version": "node scripts/version-history.js && git add HISTORY.md"
+    "build": "tsc -p tsconfig.json",
+    "lint": "biome ci .",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json",
+    "test": "npm run build && node --test test/test.js test/property.js",
+    "test-ci": "npm run build && node --test --experimental-test-coverage --test-coverage-include=index.js --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 test/test.js test/property.js"
   }
 }
