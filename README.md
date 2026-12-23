@@ -1,9 +1,28 @@
 # send
 
-[![NPM Version][npm-version-image]][npm-url]
-[![NPM Downloads][npm-downloads-image]][npm-url]
-[![CI][github-actions-ci-image]][github-actions-ci-url]
-[![Test Coverage][coveralls-image]][coveralls-url]
+[![CI][ci-image]][ci-url]
+
+## This fork
+
+This is [abedmurrar/send](https://github.com/abedmurrar/send), a fork of
+[pillarjs/send](https://github.com/pillarjs/send) 1.2.1 used by
+[abedmurrar/express](https://github.com/abedmurrar/express). It behaves
+exactly as send 1.2.1 does (a differential test sends the same paths with
+the same random options, listeners and request headers through both on real
+servers, and compares every response, header, event and its arguments,
+error, escaped throw and every read of the options), and differs only in
+how it is built:
+
+  * strict TypeScript in `src/`, compiled to CommonJS (never ESM-only), with
+    a hand-written `index.d.ts` that has the declarations of `@types/send`
+    1.2 (send 1.2.1 ships none)
+  * Node.js 22 or newer
+  * the same dependencies: `debug`, `encodeurl`, `escape-html`, `etag`,
+    `fresh`, `http-errors`, `mime-types`, `ms`, `on-finished`,
+    `range-parser` and `statuses`
+  * tests on `node:test`, with 100% coverage
+
+It is not published to npm: abedmurrar/express vendors it.
 
 Send is a library for streaming files from the file system as a http response
 supporting partial responses (Ranges), conditional-GET negotiation (If-Match,
@@ -306,12 +325,5 @@ server.listen(3000)
 
 [MIT](LICENSE)
 
-[coveralls-image]: https://badgen.net/coveralls/c/github/pillarjs/send/master
-[coveralls-url]: https://coveralls.io/r/pillarjs/send?branch=master
-[github-actions-ci-image]: https://badgen.net/github/checks/pillarjs/send/master?label=linux
-[github-actions-ci-url]: https://github.com/pillarjs/send/actions/workflows/ci.yml
-[node-image]: https://badgen.net/npm/node/send
-[node-url]: https://nodejs.org/en/download/
-[npm-downloads-image]: https://badgen.net/npm/dm/send
-[npm-url]: https://npmjs.org/package/send
-[npm-version-image]: https://badgen.net/npm/v/send
+[ci-image]: https://github.com/abedmurrar/send/actions/workflows/ci.yml/badge.svg?branch=1.x
+[ci-url]: https://github.com/abedmurrar/send/actions/workflows/ci.yml

@@ -1,3 +1,16 @@
+1.2.2-fork.0 / unreleased
+=========================
+
+  * Fork of send 1.2.1 at abedmurrar/send, with the same behaviour
+  * Strict TypeScript in `src/`, compiled to CommonJS, with hand-written `index.d.ts`
+    (`@types/send` 1.2's declarations; 1.2.1 ships none)
+  * `import` sees the same names as in 1.2.1 (`default` and `module.exports`, no `__esModule`)
+  * Requires Node.js 22 or newer
+  * No `var`: `const`, or `let` where reassigned (Biome's `noVar` rule)
+  * Tests on `node:test`, plus a differential test against send 1.2.1
+    on real servers
+  * CI: Node.js 22, 24 and 26 on Linux and Windows, 100% coverage
+
 1.2.1 / 2025-12-15
 ==================
 
