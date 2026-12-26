@@ -10,6 +10,8 @@
   * Tests on `node:test`, plus a differential test against send 1.2.1
     on real servers
   * CI: Node.js 22, 24 and 26 on Linux and Windows, 100% coverage
+  * perf: a root that is already resolved, as serve-static passes it, is resolved
+    once, not for every request; and the file's path is normalized once, not twice
 
 1.2.1 / 2025-12-15
 ==================
