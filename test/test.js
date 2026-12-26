@@ -1072,6 +1072,35 @@ describe('send(file, options)', function () {
         request(app).get('/name.txt').expect(200, 'tobi', done)
       })
 
+      it('should keep two roots apart, whichever came last', async function () {
+        const roots = { one: path.join(fixtures, 'pets'), two: fixtures }
+        const app = http.createServer(function (req, res) {
+          send(req, req.headers.file, { root: roots[req.headers.root] }).pipe(res)
+        })
+
+        for (const root of ['one', 'one', 'two', 'two', 'one', 'two']) {
+          const file = root === 'one' ? '/index.html' : '/name.txt'
+          const res = await request(app).get('/').set('File', file).set('Root', root).expect(200)
+          assert.strictEqual(res.text, fs.readFileSync(path.join(roots[root], file), 'utf8'))
+        }
+      })
+
+      it('should resolve a relative root from the working directory of each request', async function () {
+        const before = process.cwd()
+        const app = createServer({ root: '.' })
+
+        try {
+          process.chdir(fixtures)
+          await request(app).get('/name.txt').expect(200, 'tobi')
+          process.chdir(path.join(fixtures, 'pets'))
+          await request(app).get('/name.txt').expect(404)
+          process.chdir(fixtures)
+          await request(app).get('/name.txt').expect(200, 'tobi')
+        } finally {
+          process.chdir(before)
+        }
+      })
+
       it('should work with empty path', function (t, done) {
         const app = http.createServer(function (req, res) {
           send(req, '', { root: fixtures }).pipe(res)

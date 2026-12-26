@@ -247,7 +247,28 @@ function SendStream(this: SelfInit, req: IncomingMessage, path: string, options?
   this._maxage = typeof this._maxage === 'string' ? ms(this._maxage as StringValue) : Number(this._maxage)
   this._maxage = !isNaN(this._maxage) ? Math.min(Math.max(0, this._maxage), MAX_MAXAGE) : 0
 
-  this._root = opts.root ? resolve(opts.root) : null
+  this._root = opts.root ? resolveRoot(opts.root) : null
+}
+
+// the last root that resolve() gave back unchanged
+let resolvedRoot: string | undefined
+
+/**
+ * Resolve a root folder. serve-static passes the same resolved root for every
+ * request, so the last one is remembered. Only a root that resolves to itself
+ * is: any other depends on the working directory, which can change.
+ *
+ * @param {string} root
+ * @return {string}
+ * @private
+ */
+
+function resolveRoot(root: string): string {
+  if (root === resolvedRoot) return root
+
+  const resolved = resolve(root)
+  if (resolved === root) resolvedRoot = root
+  return resolved
 }
 
 /**
@@ -548,8 +569,8 @@ SendStream.prototype.pipe = function pipe<T extends NodeJS.WritableStream>(this:
     // explode path parts
     parts = path.split(sep)
 
-    // join / normalize from optional root dir
-    path = normalize(join(root, path))
+    // join from optional root dir (join normalizes)
+    path = join(root, path)
   } else {
     // ".." is malicious without "root"
     if (UP_PATH_REGEXP.test(path)) {
