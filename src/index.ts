@@ -163,6 +163,13 @@ const sep = path.sep
 const BYTES_RANGE_REGEXP = /^ *bytes=/
 
 /**
+ * The headers about the content, which a 304 doesn't have.
+ * @private
+ */
+
+const CONTENT_HEADERS = ['Content-Encoding', 'Content-Language', 'Content-Length', 'Content-Range', 'Content-Type']
+
+/**
  * Maximum value allowed for the max age.
  * @private
  */
@@ -386,11 +393,11 @@ SendStream.prototype.isPreconditionFailure = function isPreconditionFailure(this
 SendStream.prototype.removeContentHeaderFields = function removeContentHeaderFields(this: Self): void {
   const res = this.res
 
-  res.removeHeader('Content-Encoding')
-  res.removeHeader('Content-Language')
-  res.removeHeader('Content-Length')
-  res.removeHeader('Content-Range')
-  res.removeHeader('Content-Type')
+  // only those that are set: Node's removeHeader deletes the property of one
+  // that isn't too, which costs much more than asking
+  for (const name of CONTENT_HEADERS) {
+    if (res.hasHeader(name)) res.removeHeader(name)
+  }
 }
 
 /**
