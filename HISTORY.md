@@ -12,6 +12,8 @@
   * CI: Node.js 22, 24 and 26 on Linux and Windows, 100% coverage
   * perf: a root that is already resolved, as serve-static passes it, is resolved
     once, not for every request; and the file's path is normalized once, not twice
+  * perf: a 304 removes only the content headers that are set: Node deletes the
+    property of one that isn't too
 
 1.2.1 / 2025-12-15
 ==================
