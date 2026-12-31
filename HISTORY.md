@@ -22,6 +22,11 @@
   * fix: an empty file that gets its content while it's being sent, or `start` and `end`
     options that leave nothing, no longer send one byte after a response of 0 bytes,
     which made the next response on the connection unreadable
+  * fix: a header that Node refuses only when the response ends, such as a `Trailer`
+    next to a `Content-Length`, no longer ends the process for a `HEAD` request, a 304
+    or a redirect: it's an `error`, and a 304 goes out without the `Trailer`
+  * fix: no `Content-Length` when the response has a `Transfer-Encoding`, because a
+    client refuses both
 
 1.2.1 / 2025-12-15
 ==================

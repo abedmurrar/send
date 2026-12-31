@@ -404,6 +404,21 @@ SendStream.prototype.removeContentHeaderFields = function removeContentHeaderFie
 }
 
 /**
+ * End the response with `body`. Not in send 1.2.1: Node refuses some headers only
+ * now, such as a `Trailer` next to a Content-Length. This runs inside a callback of
+ * `fs`, where a throw would end the process, so it becomes an error.
+ */
+
+function end(stream: Self, body?: string): void {
+  try {
+    if (body === undefined) stream.res.end()
+    else stream.res.end(body)
+  } catch (err) {
+    stream.error(500, err as Error)
+  }
+}
+
+/**
  * Respond with 304 not modified.
  *
  * @api private
@@ -414,7 +429,16 @@ SendStream.prototype.notModified = function notModified(this: Self): void {
   debug('not modified')
   this.removeContentHeaderFields()
   res.statusCode = 304
-  res.end()
+
+  // Not in send 1.2.1: Node refuses a Trailer here, which a response without a body
+  // has no use for, and keeps the response without a body: a page for an error
+  // would never arrive
+  try {
+    res.end()
+  } catch {
+    res.removeHeader('Trailer')
+    end(this)
+  }
 }
 
 /**
@@ -527,11 +551,11 @@ SendStream.prototype.redirect = function redirect(this: Self, path: string): voi
   // redirect
   res.statusCode = 301
   res.setHeader('Content-Type', 'text/html; charset=UTF-8')
-  res.setHeader('Content-Length', NodeBuffer.byteLength(doc))
+  if (!res.getHeader?.('Transfer-Encoding')) res.setHeader('Content-Length', NodeBuffer.byteLength(doc))
   res.setHeader('Content-Security-Policy', "default-src 'none'")
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('Location', loc)
-  res.end(doc)
+  end(this, doc)
 }
 
 /**
@@ -721,12 +745,13 @@ SendStream.prototype.send = function send(this: Self, path: string, stat: Stats)
   opts.start = offset
   opts.end = Math.max(offset, offset + len - 1)
 
-  // content-length
-  res.setHeader('Content-Length', len)
+  // content-length. Not in send 1.2.1: a client refuses it next to a
+  // Transfer-Encoding (RFC 9112 section 6.2)
+  if (!res.getHeader('Transfer-Encoding')) res.setHeader('Content-Length', len)
 
   // HEAD support
   if (req.method === 'HEAD') {
-    res.end()
+    end(this)
     return
   }
 
@@ -829,7 +854,7 @@ SendStream.prototype.stream = function stream(
     // body of 0 bytes. When an empty file had got its content by then, that byte
     // went out after the response, and the client couldn't read the next one on
     // the connection
-    stream.resume().on('end', () => res.end())
+    stream.resume().on('end', () => end(self))
   } else {
     stream.pipe(res)
   }
