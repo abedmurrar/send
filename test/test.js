@@ -1387,6 +1387,70 @@ function stubStat(t, target, answer) {
   return stubbed
 }
 
+describe('headers that go wrong at the end of a response', function () {
+  const trailer = (req, res) => res.setHeader('Trailer', 'X-Sum')
+  const chunked = (req, res) => res.setHeader('Transfer-Encoding', 'chunked')
+
+  // Node refuses a Trailer next to a Content-Length, in a callback of fs here
+  it('should give a 500 for a HEAD request', function (t, done) {
+    request(createServer({ root: fixtures }, trailer))
+      .head('/name.txt')
+      .expect(500, done)
+  })
+
+  it('should give a 500 for a redirect', function (t, done) {
+    request(createServer({ root: fixtures }, trailer))
+      .get('/pets')
+      .expect(shouldNotHaveHeader('Trailer'))
+      .expect(500, /Internal Server Error/, done)
+  })
+
+  it('should give a 500 for no bytes of a file', function (t, done) {
+    request(createServer({ root: fixtures, start: 3, end: 2 }, trailer))
+      .get('/nums.txt')
+      .expect(500, /Internal Server Error/, done)
+  })
+
+  it('should leave it out of a 304', function (t, done) {
+    request(createServer({ root: fixtures }, trailer))
+      .get('/name.txt')
+      .set('If-None-Match', '*')
+      .expect(shouldNotHaveHeader('Trailer'))
+      .expect(304, '', done)
+  })
+
+  it("should emit 'error' with what Node throws", function (t, done) {
+    const server = http.createServer(function (req, res) {
+      trailer(req, res)
+      send(req, req.url, { root: fixtures })
+        .on('error', function (err) {
+          res.removeHeader('Trailer')
+          res.statusCode = err.status
+          res.setHeader('X-Code', err.code)
+          res.end()
+        })
+        .pipe(res)
+    })
+    request(server).head('/name.txt').expect('X-Code', 'ERR_HTTP_TRAILER_INVALID').expect(500, done)
+  })
+
+  // a client refuses both
+  it('should have no Content-Length with a Transfer-Encoding', function (t, done) {
+    request(createServer({ root: fixtures }, chunked))
+      .get('/name.txt')
+      .expect(shouldNotHaveHeader('Content-Length'))
+      .expect(200, 'tobi', done)
+  })
+
+  it('should have no Content-Length with a Transfer-Encoding for a redirect', function (t, done) {
+    request(createServer({ root: fixtures }, chunked))
+      .get('/pets')
+      .expect(shouldNotHaveHeader('Content-Length'))
+      .expect('Location', '/pets/')
+      .expect(301, done)
+  })
+})
+
 function createServer(opts, fn) {
   return http.createServer(function onRequest(req, res) {
     try {
