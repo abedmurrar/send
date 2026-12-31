@@ -17,6 +17,11 @@
   * fix: a response made by hand without `hasHeader`, as in a test without a
     server, gets its 304 again: only Node's own `removeHeader` is asked first
     whether the header is set
+  * fix: a file that gets shorter while it's being sent closes the connection and emits
+    an `error`. The client waited for the rest until the connection timed out
+  * fix: an empty file that gets its content while it's being sent, or `start` and `end`
+    options that leave nothing, no longer send one byte after a response of 0 bytes,
+    which made the next response on the connection unreadable
 
 1.2.1 / 2025-12-15
 ==================
