@@ -1176,6 +1176,31 @@ describe('send(file, options)', function () {
 // index.js that 1.2.1's tests leave out (on Linux, or on Windows), for 100%
 // coverage. Each checks 1.2.1's behaviour; test/property.js compares it.
 describe("fork additions (not in send 1.2.1's tests)", function () {
+  it('should send a 304 to a response made by hand, without hasHeader', function (t, done) {
+    // as in tests without a server: only the functions that send 1.2.1 calls
+    const headers = {}
+    const res = {
+      statusCode: 200,
+      headers,
+      setHeader(name, value) {
+        headers[name.toLowerCase()] = value
+      },
+      getHeader: (name) => headers[name.toLowerCase()],
+      removeHeader(name) {
+        delete headers[name.toLowerCase()]
+      },
+      end(body) {
+        assert.strictEqual(res.statusCode, 304)
+        assert.strictEqual(body, undefined)
+        assert.strictEqual(headers['content-length'], undefined)
+        done()
+      }
+    }
+    res.setHeader('Content-Length', '5')
+    const req = { method: 'GET', url: '/name.txt', headers: { 'if-none-match': '*' } }
+    send(req, req.url, { root: fixtures }).pipe(res)
+  })
+
   it('should respond with the bare status when it has no message', function (t, done) {
     const server = http.createServer(function (req, res) {
       send(req, req.url, { root: fixtures })
