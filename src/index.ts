@@ -32,6 +32,7 @@ const escapeHtml = require('escape-html') as typeof import('escape-html')
 const etag = require('etag') as typeof import('etag')
 const fresh = require('fresh') as typeof import('fresh')
 const fs = require('fs') as typeof import('fs')
+const http = require('http') as typeof import('http')
 const mime = require('mime-types') as typeof import('mime-types')
 const ms = require('ms') as typeof import('ms')
 const onFinished = require('on-finished') as typeof import('on-finished')
@@ -40,6 +41,7 @@ const path = require('path') as typeof import('path')
 const statuses = require('statuses') as typeof import('statuses')
 const Stream = require('stream') as typeof import('stream')
 const util = require('util') as typeof import('util')
+const nodeRemoveHeader = http.ServerResponse.prototype.removeHeader
 
 /** `fs.createReadStream()`'s options object (`@types/node` doesn't export its name). */
 type ReadStreamOptions = Exclude<Parameters<typeof fs.createReadStream>[1], BufferEncoding | undefined>
@@ -394,9 +396,10 @@ SendStream.prototype.removeContentHeaderFields = function removeContentHeaderFie
   const res = this.res
 
   // only those that are set: Node's removeHeader deletes the property of one
-  // that isn't too, which costs much more than asking
+  // that isn't too, which costs much more than asking. Another one, as a mock in
+  // a test has, is always called: there may be no hasHeader that goes with it
   for (const name of CONTENT_HEADERS) {
-    if (res.hasHeader(name)) res.removeHeader(name)
+    if (res.removeHeader !== nodeRemoveHeader || res.hasHeader(name)) res.removeHeader(name)
   }
 }
 

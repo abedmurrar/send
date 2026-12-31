@@ -14,6 +14,9 @@
     once, not for every request; and the file's path is normalized once, not twice
   * perf: a 304 removes only the content headers that are set: Node deletes the
     property of one that isn't too
+  * fix: a response made by hand without `hasHeader`, as in a test without a
+    server, gets its 304 again: only Node's own `removeHeader` is asked first
+    whether the header is set
 
 1.2.1 / 2025-12-15
 ==================
