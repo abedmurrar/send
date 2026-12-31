@@ -7,7 +7,9 @@ const after = require('after')
 const assert = require('assert')
 const fs = require('fs')
 const http = require('http')
+const os = require('os')
 const path = require('path')
+const { PassThrough } = require('stream')
 const request = require('supertest')
 const send = require('..')
 
@@ -158,6 +160,92 @@ describe('send(file).pipe(res)', function () {
     })
 
     request(app).get('/name.txt').expect(500, done)
+  })
+
+  // send 1.2.1 sent a byte after a response of 0 bytes, or left the client waiting
+  describe('a file that changes while it is sent', function () {
+    // two requests on one connection, to a server that never closes one itself
+    async function answers(t, content, onheaders, options, onerror) {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'send-changed-'))
+      const file = path.join(root, 'file.txt')
+      const events = []
+      const server = http.createServer(function (req, res) {
+        fs.writeFileSync(file, content)
+        const stream = send(req, 'file.txt', { root, ...options })
+        stream.on('headers', () => onheaders(file)).on('end', () => events.push('end'))
+        if (onerror) stream.on('error', (err) => events.push([err.status, err.message]))
+        stream.pipe(res)
+      })
+      const agent = new http.Agent({ keepAlive: true, maxSockets: 1 })
+      server.keepAliveTimeout = 0
+      await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+      t.after(function () {
+        agent.destroy()
+        server.closeAllConnections()
+        server.close()
+        fs.rmSync(root, { recursive: true })
+      })
+      const get = () =>
+        new Promise(function (resolve, reject) {
+          const req = http.get({ agent, host: '127.0.0.1', port: server.address().port }, function (res) {
+            let body = ''
+            res.on('data', (chunk) => (body += chunk))
+            res.on('end', () => resolve([res.headers['content-length'], body]))
+            res.on('error', (err) => resolve([res.headers['content-length'], body, err.code]))
+          })
+          req.on('error', reject)
+        })
+      return { all: [await get(), await get()], events }
+    }
+
+    it('should send nothing of an empty file that gets its content', async function (t) {
+      const { all, events } = await answers(t, '', (file) => fs.writeFileSync(file, 'content'))
+      assert.deepStrictEqual(all, [
+        ['0', ''],
+        ['0', '']
+      ])
+      assert.deepStrictEqual(events, ['end', 'end'])
+    })
+
+    for (const end of [2, 1]) {
+      it('should send nothing for start: 3, end: ' + end, async function (t) {
+        const { all } = await answers(t, '0123456789', () => {}, { start: 3, end })
+        assert.deepStrictEqual(all, [
+          ['0', ''],
+          ['0', '']
+        ])
+      })
+    }
+
+    for (const onerror of [true, false]) {
+      it(
+        'should close the connection when it gets shorter, ' + (onerror ? 'with' : 'without') + ' an error listener',
+        async function (t) {
+          const cut = (file) => fs.truncateSync(file, 1000)
+          const { all, events } = await answers(t, 'x'.repeat(5000), cut, {}, onerror)
+          const short = ['5000', 'x'.repeat(1000), 'ECONNRESET']
+          assert.deepStrictEqual(all, [short, short])
+          const error = [500, 'The file ended after 1000 of 5000 bytes: it changed while it was sent']
+          assert.deepStrictEqual(events, onerror ? [error, error] : [])
+        }
+      )
+    }
+
+    it('should trust another class of stream, which may not count its bytes', async function (t) {
+      const { createReadStream } = fs
+      t.after(() => (fs.createReadStream = createReadStream))
+      fs.createReadStream = function () {
+        const stream = Object.assign(new PassThrough(), { bytesRead: 0 })
+        stream.end('content')
+        return stream
+      }
+      const { all, events } = await answers(t, 'content', () => {}, {}, true)
+      assert.deepStrictEqual(all, [
+        ['7', 'content'],
+        ['7', 'content']
+      ])
+      assert.deepStrictEqual(events, ['end', 'end'])
+    })
   })
 
   describe('"headers" event', function () {

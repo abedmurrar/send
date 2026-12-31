@@ -598,7 +598,7 @@ const caseSpec = fc
   })
   .filter(framesTheBody)
 
-// An end option before start makes send() set a Content-Length of 0 or less
+// An end option before start makes send 1.2.1 set a Content-Length of 0 or less
 // and still read a byte (or, by HEAD, answer with it); the client then fails
 // or not depending on timing, so the two answers can't be compared.
 function framesTheBody(spec) {
