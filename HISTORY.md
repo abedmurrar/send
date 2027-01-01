@@ -25,6 +25,7 @@
   * fix: a header that Node refuses only when the response ends, such as a `Trailer`
     next to a `Content-Length`, no longer ends the process for a `HEAD` request, a 304
     or a redirect: it's an `error`, and a 304 goes out without the `Trailer`
+  * fix: what a replaced `res.end()` throws for a 304 is an `error` too
   * fix: no `Content-Length` when the response has a `Transfer-Encoding`, because a
     client refuses both
 
