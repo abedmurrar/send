@@ -1419,6 +1419,24 @@ describe('headers that go wrong at the end of a response', function () {
       .expect(304, '', done)
   })
 
+  // once only, as express-session does: a second try would hide the error
+  it("should emit 'error' with what a replaced end() throws for a 304", function (t, done) {
+    const server = http.createServer(function (req, res) {
+      const { end } = res
+      res.end = function () {
+        res.end = end
+        throw new Error('from end')
+      }
+      send(req, req.url, { root: fixtures })
+        .on('error', function (err) {
+          res.statusCode = err.status
+          res.end(err.message)
+        })
+        .pipe(res)
+    })
+    request(server).get('/name.txt').set('If-None-Match', '*').expect(500, 'from end', done)
+  })
+
   it("should emit 'error' with what Node throws", function (t, done) {
     const server = http.createServer(function (req, res) {
       trailer(req, res)
